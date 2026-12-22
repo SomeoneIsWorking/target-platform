@@ -87,7 +87,8 @@ def libraries(platform: str, names: Sequence[str] | None = None) -> list[dict]:
 def shaping(entries: Sequence[dict]) -> list[bytes]:
     """What the contents of a prefix holding `entries` depend on, beside the toolchain."""
     recipes = [path for entry in entries if "recipe" in entry
-               for path in sorted((RECIPES / entry["recipe"]).rglob("*")) if path.is_file()]
+               for path in (*sorted(RECIPES.glob("*.cmake")), *sorted((RECIPES / entry["recipe"]).rglob("*")))
+               if path.is_file()]
     return [json.dumps(entries, sort_keys=True).encode(), Path(__file__).read_bytes(),
             *(path.read_bytes() for path in recipes)]
 

@@ -50,10 +50,10 @@
       "name": "SDL3_ttf",
       "url": "https://github.com/libsdl-org/SDL_ttf/releases/download/release-3.2.2/SDL3_ttf-3.2.2.tar.gz",
       "sha256": "63547d58d0185c833213885b635a2c0548201cc8f301e6587c0be1a67e1e045d",
-      "platforms": ["windows"],
+      "platforms": ["windows", "macos"],
       "options": {
-        "all": ["-DSDLTTF_VENDORED=OFF", "-DSDLTTF_HARFBUZZ=OFF", "-DSDLTTF_PLUTOSVG=OFF", "-DSDLTTF_SAMPLES=OFF"],
-        "windows": ["-DBUILD_SHARED_LIBS=OFF"]
+        "all": ["-DBUILD_SHARED_LIBS=OFF", "-DSDLTTF_VENDORED=OFF", "-DSDLTTF_HARFBUZZ=OFF", "-DSDLTTF_PLUTOSVG=OFF",
+                "-DSDLTTF_SAMPLES=OFF"]
       }
     },
     {
@@ -73,11 +73,11 @@
       "name": "openssl",
       "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
       "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
-      "platforms": ["windows"],
+      "platforms": ["windows", "macos"],
       "on_request": true,
       "recipe": "openssl",
       "licenses": ["LICENSE.txt"],
-      "options": {"windows": ["-DOPENSSL_TARGET=mingw64"]}
+      "options": {}
     },
     {
       "name": "bzip2",
@@ -93,13 +93,12 @@
       "name": "ffmpeg",
       "url": "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.1.tar.gz",
       "sha256": "f117507dc501f2a6c11f9241d8d0c3213846cfad91764361af37befd6b6c523d",
-      "platforms": ["windows"],
+      "platforms": ["linux", "windows", "macos"],
       "on_request": true,
       "recipe": "ffmpeg",
       "licenses": ["COPYING.LGPLv2.1", "LICENSE.md"],
       "options": {
-        "windows": [
-          "-DFFMPEG_TARGET=mingw32",
+        "all": [
           "-DFFMPEG_FEATURES=--disable-avdevice;--disable-avfilter;--enable-demuxer=mpegps,asf;--enable-decoder=mpeg1video,adpcm_adx,wmav1,wmav2,wmapro,wmavoice;--enable-parser=mpegvideo;--enable-protocol=file"
         ]
       }

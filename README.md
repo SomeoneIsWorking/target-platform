@@ -36,7 +36,8 @@ inputs reuses it and a new pin rebuilds only the prefixes that hold it. Python c
 A new library is an entry in `libraries.json`: a release tarball pinned by sha256, static on Windows and macOS.
 `licenses` lists the files of its source that go to the prefix's `share/licenses/<name>/`, for a library that installs
 none itself. An `on_request` library is built only when `--library` names it. `recipe` names the `cmake/recipes`
-project that builds a source without a CMake build; it gets the source as `SOURCE_DIRECTORY`.
+project that builds a source without a CMake build; it gets the source as `SOURCE_DIRECTORY`, and
+`cmake/recipes/target_compiler.cmake` gives it the build's compiler as one command.
 
 ## Windows compilers
 
