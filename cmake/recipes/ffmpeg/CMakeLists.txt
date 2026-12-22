@@ -32,7 +32,8 @@ ExternalProject_Add(ffmpeg
   CONFIGURE_COMMAND ${environment} ${SHELL} ./configure
     --prefix=/ffmpeg --libdir=/ffmpeg/lib
     --enable-cross-compile --target-os=${FFMPEG_TARGET} --arch=${CMAKE_SYSTEM_PROCESSOR}
-    --cc=${compiler} --ar=${archiver} --ranlib=${ranlib} --nm=${symbols} --strip=${strip} --windres=${resources}
+    "--cc=${CMAKE_C_COMPILER_LAUNCHER} ${compiler}" --ar=${archiver} --ranlib=${ranlib} --nm=${symbols}
+    --strip=${strip} --windres=${resources}
     --enable-static --disable-shared --disable-programs --disable-doc --disable-debug --disable-autodetect
     --disable-network --disable-x86asm --disable-everything ${FFMPEG_FEATURES}
   BUILD_COMMAND ${environment} ${MAKE} -j${jobs}

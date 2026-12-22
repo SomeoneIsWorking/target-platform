@@ -100,7 +100,7 @@
       "options": {
         "windows": [
           "-DFFMPEG_TARGET=mingw32",
-          "-DFFMPEG_FEATURES=--disable-avdevice;--disable-avfilter;--disable-swscale;--enable-demuxer=asf;--enable-decoder=wmav1,wmav2,wmapro,wmavoice;--enable-protocol=file"
+          "-DFFMPEG_FEATURES=--disable-avdevice;--disable-avfilter;--enable-demuxer=mpegps,asf;--enable-decoder=mpeg1video,adpcm_adx,wmav1,wmav2,wmapro,wmavoice;--enable-parser=mpegvideo;--enable-protocol=file"
         ]
       }
     }
