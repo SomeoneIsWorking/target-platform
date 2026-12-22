@@ -1,0 +1,12 @@
+# utf8.exe has the shared manifest, own.exe that one and its own, bare.exe none: README.md, "UTF-8 file names".
+cmake_minimum_required(VERSION 3.24)
+project(windows_utf8_manifest_check LANGUAGES CXX RC)
+set(CMAKE_CXX_STANDARD 20)
+foreach(program bare utf8 own)
+  add_executable(${program} check.cpp)
+endforeach()
+file(COPY_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/windows_utf8.manifest" "${CMAKE_BINARY_DIR}/own.manifest")
+file(WRITE "${CMAKE_BINARY_DIR}/own.rc" "1 24 \"own.manifest\"\n")
+target_sources(own PRIVATE "${CMAKE_BINARY_DIR}/own.rc")
+target_platform_utf8_manifest(utf8)
+target_platform_utf8_manifest(own)

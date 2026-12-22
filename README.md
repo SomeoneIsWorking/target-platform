@@ -17,6 +17,7 @@ the XScreenSaver extension: SDL inhibits the screensaver over D-Bus first.
 | `target_platform/libraries.json` | the library pins: url, sha256, platforms, CMake options, licence files |
 | `cmake/recipes/<name>/` | a CMake project that builds a source with none of its own (OpenSSL, bzip2, and FFmpeg under the LGPL with only what the games' WMA streams and SFD movies need) |
 | `cmake/toolchains/llvm-mingw-x86_64.cmake` | the Windows toolchain file |
+| `cmake/windows_utf8_manifest.cmake` | `target_platform_utf8_manifest(<target>)`: UTF-8 file names in a Windows program |
 | `cmake/toolchains/linux-x86_64.cmake` | the `linux-release` toolchain file |
 
 ## Use
@@ -36,6 +37,23 @@ A new library is an entry in `libraries.json`: a release tarball pinned by sha25
 `licenses` lists the files of its source that go to the prefix's `share/licenses/<name>/`, for a library that installs
 none itself. An `on_request` library is built only when `--library` names it. `recipe` names the `cmake/recipes`
 project that builds a source without a CMake build; it gets the source as `SOURCE_DIRECTORY`.
+
+## UTF-8 file names on Windows
+
+A Windows program without this setting fails for a user whose folder is `C:\Users\René`. Each product calls, after
+`enable_language(RC)`:
+
+```cmake
+target_platform_utf8_manifest(<target>)
+```
+
+The Windows toolchain file defines it; it does nothing on another platform, but a build without that toolchain file has
+to include `cmake/windows_utf8_manifest.cmake` first, or keep the call under `if(WIN32)`. An icon's `.rc` stays as it
+is. A program with a manifest of its own keeps that one, which then has to set `activeCodePage` itself. Windows reads
+the setting from 10 1903 on.
+
+`checks/windows_utf8_manifest` shows it: configured with the definitions `provision windows` prints and run under Wine
+with `USER=René` and a new `WINEPREFIX`, `utf8.exe` and `own.exe` exit 0 and `bare.exe` does not.
 
 Built with AI assistance (Claude and other LLMs).
 
