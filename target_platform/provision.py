@@ -14,6 +14,7 @@ import platform as host_platform
 import shutil
 import subprocess
 import tarfile
+import tempfile
 import urllib.request
 import zipfile
 from collections.abc import Mapping, Sequence
@@ -43,6 +44,7 @@ ANDROID_ABI = "arm64-v8a"
 # SDL_GPU draws through Vulkan, which Android has from 7.0 (API 24).
 ANDROID_API = 24
 ANDROID_PORT_REPOSITORY = "https://github.com/SomeoneIsWorking/android-port.git"
+ANDROID_PORT_REVISION = "826a2d28367c75100d4125579f49ad169266a188"
 PLATFORMS = ("linux", "windows", "macos", "android")
 
 
@@ -133,22 +135,45 @@ def android_ndk(environment: Mapping[str, str]) -> Path:
                     f"`sdkmanager \"ndk;{ANDROID_NDK_VERSION}\"`")
 
 
+def _revision(checkout: Path) -> str:
+    """The revision a clean checkout is at, else nothing."""
+    def git(*arguments: str) -> str | None:
+        ran = subprocess.run(["git", "-C", str(checkout), *arguments], capture_output=True, text=True, check=False)
+        return ran.stdout.strip() if ran.returncode == 0 else None
+
+    return "" if git("status", "--porcelain") != "" else git("rev-parse", "HEAD") or ""
+
+
 def android_port_checkout(root: Path, environment: Mapping[str, str]) -> Path:
-    """The workspace's shared/android-port checkout, else a clone of its main under the dependency root."""
+    """android-port at the pinned revision: the workspace's checkout when it is there, else a clone under the root."""
     candidates = [Path(environment["SHARED_DIR"]) / "android-port"] if environment.get("SHARED_DIR") else []
     candidates += [REPOSITORY.parent / "android-port", REPOSITORY.parents[2] / "shared" / "android-port"]
     for candidate in candidates:
-        if (candidate / "tools" / "android_port.py").is_file():
+        if (candidate / ".git").exists() and _revision(candidate) == ANDROID_PORT_REVISION:
             return candidate
-    clone = root / "android-port"
-    if not (clone / ".git").is_dir():
-        subprocess.run(["git", "clone", "--quiet", ANDROID_PORT_REPOSITORY, str(clone)], check=True)
+    clone = root / "android-port" / ANDROID_PORT_REVISION
+    if not clone.is_dir():
+        partial = Path(tempfile.mkdtemp(prefix=".android-port-", dir=_made(root)))
+        for arguments in (("init", "--quiet"), ("fetch", "--quiet", "--depth=1", ANDROID_PORT_REPOSITORY,
+                                                ANDROID_PORT_REVISION), ("checkout", "--quiet", "FETCH_HEAD")):
+            subprocess.run(["git", "-C", str(partial), *arguments], check=True)
+        _made(clone.parent)
+        try:
+            partial.rename(clone)
+        except OSError:  # another build made it first
+            shutil.rmtree(partial)
     return clone
 
 
+def _made(directory: Path) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
 def android_prefix(root: Path, environment: Mapping[str, str], ndk: Path) -> Path:
-    """The android-port native prefix for the pinned NDK, API and ABI, built by android-port when missing."""
-    prefix = root / "android" / f"ndk-{ANDROID_NDK_VERSION}" / f"android-{ANDROID_API}" / ANDROID_ABI
+    """The android-port native prefix for the pinned revision, NDK, API and ABI, built by android-port when missing."""
+    prefix = (root / "android" / f"port-{ANDROID_PORT_REVISION[:12]}" / f"ndk-{ANDROID_NDK_VERSION}"
+              / f"android-{ANDROID_API}" / ANDROID_ABI)
     checkout = android_port_checkout(root, environment)
     subprocess.run(["uv", "run", "--directory", str(checkout), "--frozen", "python", "tools/android_port.py",
                     "build-native-deps", "--ndk", str(ndk), "--abi", ANDROID_ABI, "--api", str(ANDROID_API),
