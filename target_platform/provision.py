@@ -237,11 +237,10 @@ def provision(platform: str, root: Path, environment: Mapping[str, str],
         arch = architecture(platform)
         library_arguments = [f"-DCMAKE_OSX_DEPLOYMENT_TARGET={MACOS_DEPLOYMENT_TARGET}", f"-DCMAKE_OSX_ARCHITECTURES={arch}"]
         shaping = (MACOS_DEPLOYMENT_TARGET.encode(), arch.encode())
-    selection = b"" if names is None else ",".join(sorted(set(names))).encode()
-    libraries = _keyed(root, platform, "libraries", *shaping, target_libraries.PINS.read_bytes(),
-                       Path(target_libraries.__file__).read_bytes(), selection)
-    prefix = libraries / "prefix"
     try:
+        entries = target_libraries.libraries(platform.removesuffix("-release"), names)
+        libraries = _keyed(root, platform, "libraries", *shaping, *target_libraries.shaping(entries))
+        prefix = libraries / "prefix"
         if not (libraries / "complete").is_file():
             target_libraries.build_libraries(platform.removesuffix("-release"), prefix, libraries / "work",
                                              [*library_arguments, f"-DCMAKE_FIND_ROOT_PATH={prefix}"], names)

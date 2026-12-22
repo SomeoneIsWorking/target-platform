@@ -14,7 +14,8 @@ the XScreenSaver extension: SDL inhibits the screensaver over D-Bus first.
 | `target_platform/libraries.py` | building `libraries.json`'s pinned, checksummed sources into a prefix (stdlib only, so a container image can run it alone) |
 | `target_platform/sysroot.py`, `sysroot.json` | the Ubuntu sysroot: its pinned packages (`python -m target_platform.sysroot resolve` rewrites them), unpacking, libc++ |
 | `target_platform/windows_imports.py` | `audit(executable, toolchain)`: the DLLs a Windows executable imports, refused unless Windows ships them all (`SYSTEM_DLLS`, the Universal CRT) |
-| `target_platform/libraries.json` | the library pins: url, sha256, platforms, CMake options |
+| `target_platform/libraries.json` | the library pins: url, sha256, platforms, CMake options, licence files |
+| `cmake/recipes/<name>/` | a CMake project that builds a source with none of its own (OpenSSL) |
 | `cmake/toolchains/llvm-mingw-x86_64.cmake` | the Windows toolchain file |
 | `cmake/toolchains/linux-x86_64.cmake` | the `linux-release` toolchain file |
 
@@ -27,11 +28,14 @@ uv run --project <this checkout> --frozen python -m target_platform provision wi
 prints one CMake definition per line (`CMAKE_TOOLCHAIN_FILE`, `LLVM_MINGW_ROOT`, `CMAKE_PREFIX_PATH`,
 `CMAKE_FIND_ROOT_PATH`, ...). Missing pieces are downloaded, checksummed and built first. A prefix lives under
 the dependency root (`--root`, else `TARGET_PLATFORM_DEPENDENCY_ROOT`, else `~/.cache/target-platform/deps`),
-keyed by the toolchain, the pins, the builder and the library selection, so every build tree with the same
-inputs reuses it. Python callers import `target_platform.provision` and pass their own root
+keyed by the toolchain, the builder and the selected libraries' pins and recipes, so every build tree with the same
+inputs reuses it and a new pin rebuilds only the prefixes that hold it. Python callers import `target_platform.provision` and pass their own root
 (`provision(platform, root, environment, names)`).
 
 A new library is an entry in `libraries.json`: a release tarball pinned by sha256, static on Windows and macOS.
+`licenses` lists the files of its source that go to the prefix's `share/licenses/<name>/`, for a library that installs
+none itself. An `on_request` library is built only when `--library` names it. `recipe` names the `cmake/recipes`
+project that builds a source without a CMake build; it gets the source as `SOURCE_DIRECTORY`.
 
 Built with AI assistance (Claude and other LLMs).
 
