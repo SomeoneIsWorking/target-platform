@@ -23,6 +23,7 @@ from pathlib import Path
 from dataclasses import dataclass
 
 from target_platform import libraries as target_libraries
+from target_platform import sysroot
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 WINDOWS_TOOLCHAIN_FILE = REPOSITORY / "cmake" / "toolchains" / "llvm-mingw-x86_64.cmake"
@@ -31,6 +32,12 @@ LLVM_MINGW_RELEASE = "20260922"
 LLVM_MINGW_NAME = f"llvm-mingw-{LLVM_MINGW_RELEASE}-ucrt-ubuntu-22.04-x86_64"
 LLVM_MINGW_URL = (f"https://github.com/mstorsjo/llvm-mingw/releases/download/{LLVM_MINGW_RELEASE}/"
                   f"{LLVM_MINGW_NAME}.tar.xz")
+# The sources of the LLVM that llvm-mingw release holds; libc++ for Linux is built from them.
+LLVM_VERSION = "23.1.2"
+LLVM_URL = (f"https://github.com/llvm/llvm-project/releases/download/llvmorg-{LLVM_VERSION}/"
+            f"llvm-project-{LLVM_VERSION}.src.tar.xz")
+LLVM_SHA256 = "c98bbef08a2b4c2613cd50e9aa9ae7b69b1fe6c16b2c40373bc0ab6116fdf78a"
+LINUX_TOOLCHAIN_FILE = REPOSITORY / "cmake" / "toolchains" / "linux-x86_64.cmake"
 LLVM_MINGW_SHA256 = "bb7bb7654b33d5aa8712acb837c963b2e0c56352560c76105270a3268c665c21"
 # The oldest macOS the package runs on: std::format of floating point needs 13.3.
 MACOS_DEPLOYMENT_TARGET = "13.3"
@@ -45,7 +52,7 @@ ANDROID_ABI = "arm64-v8a"
 ANDROID_API = 24
 ANDROID_PORT_REPOSITORY = "https://github.com/SomeoneIsWorking/android-port.git"
 ANDROID_PORT_REVISION = "826a2d28367c75100d4125579f49ad169266a188"
-PLATFORMS = ("linux", "windows", "macos", "android")
+PLATFORMS = ("linux", "linux-release", "windows", "macos", "android")
 
 
 class ToolError(Exception):
@@ -181,6 +188,24 @@ def android_prefix(root: Path, environment: Mapping[str, str], ndk: Path) -> Pat
     return prefix
 
 
+def linux_sysroot(root: Path, toolchain: Path) -> Path:
+    """The Ubuntu 22.04 sysroot with libc++, made when missing."""
+    kept = _keyed(root, "linux-release", "sysroot", LLVM_MINGW_NAME.encode(), LLVM_SHA256.encode(),
+                  LINUX_TOOLCHAIN_FILE.read_bytes(), sysroot.PINS.read_bytes(), Path(sysroot.__file__).read_bytes())
+    if (kept / "complete").is_file():
+        return kept / "root"
+    shutil.rmtree(kept, ignore_errors=True)
+    sysroot.build(kept / "root", kept / "work", _linux_release_arguments(toolchain, kept / "root"), LLVM_URL, LLVM_SHA256)
+    shutil.rmtree(kept / "work")
+    (kept / "complete").touch()
+    return kept / "root"
+
+
+def _linux_release_arguments(toolchain: Path, sysroot_directory: Path) -> list[str]:
+    return [f"-DCMAKE_TOOLCHAIN_FILE={LINUX_TOOLCHAIN_FILE}", f"-DLLVM_MINGW_ROOT={toolchain}",
+            f"-DLINUX_SYSROOT={sysroot_directory}"]
+
+
 def _keyed(root: Path, platform: str, kind: str, *parts: bytes) -> Path:
     digest = hashlib.sha256(platform.encode())
     for part in parts:
@@ -199,6 +224,12 @@ def provision(platform: str, root: Path, environment: Mapping[str, str],
         toolchain = llvm_mingw(root)
         library_arguments = [f"-DCMAKE_TOOLCHAIN_FILE={WINDOWS_TOOLCHAIN_FILE}", f"-DLLVM_MINGW_ROOT={toolchain}"]
         shaping = (LLVM_MINGW_NAME.encode(), WINDOWS_TOOLCHAIN_FILE.read_bytes())
+    elif platform == "linux-release":
+        toolchain = llvm_mingw(root)
+        sysroot_directory = linux_sysroot(root, toolchain)
+        library_arguments = _linux_release_arguments(toolchain, sysroot_directory)
+        # Its key covers the compiler and the toolchain file.
+        shaping = (sysroot_directory.parent.name.encode(),)
     elif platform == "linux":
         library_arguments = []
         shaping = (architecture(platform).encode(),)
@@ -212,7 +243,7 @@ def provision(platform: str, root: Path, environment: Mapping[str, str],
     prefix = libraries / "prefix"
     try:
         if not (libraries / "complete").is_file():
-            target_libraries.build_libraries(platform, prefix, libraries / "work",
+            target_libraries.build_libraries(platform.removesuffix("-release"), prefix, libraries / "work",
                                              [*library_arguments, f"-DCMAKE_FIND_ROOT_PATH={prefix}"], names)
             shutil.rmtree(libraries / "work", ignore_errors=True)
             (libraries / "complete").touch()
@@ -223,7 +254,7 @@ def provision(platform: str, root: Path, environment: Mapping[str, str],
     if not stamp.is_file():
         stamp.write_bytes(target_libraries.PINS.read_bytes())
     definitions = [*library_arguments, f"-DCMAKE_PREFIX_PATH={prefix}"]
-    if platform == "windows":
+    if platform in ("windows", "linux-release"):
         definitions += [f"-DCMAKE_FIND_ROOT_PATH={prefix}"]
         if (prefix / "lib" / "libzs.a").is_file():
             # zlib's static MinGW name, which FindZLIB does not search.

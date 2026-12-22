@@ -1,7 +1,9 @@
 # target-platform
 
 Pinned toolchains and target libraries for building a product on its release platforms from a Linux host:
-Linux for the host's own architecture with the host's compiler, Windows x86-64 with
+Linux for the host's own architecture with the host's compiler, Linux x86-64 releases for glibc 2.35 and newer
+(`linux-release`) with llvm-mingw's Clang, an Ubuntu 22.04 sysroot unpacked from its packages without root and a static
+libc++, Windows x86-64 with
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (Clang, libc++, UCRT, static), macOS for the Mac's own
 architecture, Android arm64-v8a with the pinned NDK and `android-port`'s native prefix (pinned revision, named in the prefix's path). SDL's Linux build leaves out
 the XScreenSaver extension: SDL inhibits the screensaver over D-Bus first.
@@ -10,9 +12,11 @@ the XScreenSaver extension: SDL inhibits the screensaver over D-Bus first.
 |---|---|
 | `target_platform/provision.py` | the toolchain pins, the dependency root, keyed library prefixes, the CMake definitions |
 | `target_platform/libraries.py` | building `libraries.json`'s pinned, checksummed sources into a prefix (stdlib only, so a container image can run it alone) |
+| `target_platform/sysroot.py`, `sysroot.json` | the Ubuntu sysroot: its pinned packages (`python -m target_platform.sysroot resolve` rewrites them), unpacking, libc++ |
 | `target_platform/windows_imports.py` | `audit(executable, toolchain)`: the DLLs a Windows executable imports, refused unless Windows ships them all (`SYSTEM_DLLS`, the Universal CRT) |
 | `target_platform/libraries.json` | the library pins: url, sha256, platforms, CMake options |
 | `cmake/toolchains/llvm-mingw-x86_64.cmake` | the Windows toolchain file |
+| `cmake/toolchains/linux-x86_64.cmake` | the `linux-release` toolchain file |
 
 ## Use
 

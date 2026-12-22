@@ -1,6 +1,6 @@
 """Provision a release platform's toolchain and pinned libraries and print the CMake definitions that use them.
 
-    python -m target_platform provision windows|macos|android [--root DIR] [--library NAME...]
+    python -m target_platform provision linux|linux-release|windows|macos|android [--root DIR] [--library NAME...]
     python -m target_platform audit-windows EXECUTABLE... [--root DIR]
 
 Prints one definition per line (the toolchain file, LLVM_MINGW_ROOT, the library prefix), ready to pass to a
