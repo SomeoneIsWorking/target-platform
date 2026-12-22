@@ -38,6 +38,23 @@ A new library is an entry in `libraries.json`: a release tarball pinned by sha25
 none itself. An `on_request` library is built only when `--library` names it. `recipe` names the `cmake/recipes`
 project that builds a source without a CMake build; it gets the source as `SOURCE_DIRECTORY`.
 
+## Windows compilers
+
+Windows programs are built with the llvm-mingw pinned here. MSYS2's GCC 16.2.0-7 reads the wrong memory when code takes
+a pointer into an `extern` thread-local array and indexes that:
+
+```c
+extern _Thread_local unsigned values[16];
+unsigned wrong(unsigned i) { return (values + 8)[i]; }  /* the initial image, not the thread's copy */
+unsigned right(unsigned i) { return values[i + 8]; }
+```
+
+It happens in C and C++ from `-O1` up, on every thread, for reads and writes; `-O0` and an array defined in the same file are
+right. It is in the compiler's own assembly: the address comes from `.refptr.values`. MSYS2 builds GCC 16 with native
+thread-local storage (`--enable-tls`). Fedora's MinGW GCC 15 and 16 emulate it, so they neither show the fault nor
+clear GCC of it. `-fno-tree-ter` and `-mcmodel=small` each avoided it in the cases tried. re-harness
+`cpp_policy.py --audit-config` reports a workflow that installs MSYS2's GCC.
+
 ## UTF-8 file names on Windows
 
 A Windows program without this setting fails for a user whose folder is `C:\Users\Łukasz`. Each product calls, after
