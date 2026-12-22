@@ -35,7 +35,7 @@ ExternalProject_Add(ffmpeg
   BUILD_IN_SOURCE TRUE
   CONFIGURE_COMMAND ${environment} ${SHELL} ./configure
     --prefix=/ffmpeg --libdir=/ffmpeg/lib --enable-cross-compile ${platform} --arch=${architecture}
-    --cc=${target_cc} --ar=${archiver} --ranlib=${ranlib} --nm=${symbols} --strip=${strip}
+    --cc=${target_cc} --host-cc=${host_cc} --ar=${archiver} --ranlib=${ranlib} --nm=${symbols} --strip=${strip}
     "--extra-ldflags=${CMAKE_EXE_LINKER_FLAGS}"
     --enable-static --disable-shared --enable-pic --disable-programs --disable-doc --disable-debug
     --disable-autodetect --disable-network --disable-x86asm --disable-everything ${FFMPEG_FEATURES}
