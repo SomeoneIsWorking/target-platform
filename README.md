@@ -52,7 +52,8 @@ unsigned right(unsigned i) { return values[i + 8]; }
 It happens in C and C++ from `-O1` up, on every thread, for reads and writes; `-O0` and an array defined in the same file are
 right. It is in the compiler's own assembly: the address comes from `.refptr.values`. MSYS2 builds GCC 16 with native
 thread-local storage (`--enable-tls`). Fedora's MinGW GCC 15 and 16 emulate it, so they neither show the fault nor
-clear GCC of it. `-fno-tree-ter` and `-mcmodel=small` each avoided it in the cases tried. re-harness
+clear GCC of it. `-fno-tree-ter` and `-mcmodel=small` each avoided it in the cases tried. Reported as
+[MINGW-packages 34789](https://github.com/msys2/MINGW-packages/issues/34789). re-harness
 `cpp_policy.py --audit-config` reports a workflow that installs MSYS2's GCC.
 
 ## UTF-8 file names on Windows
