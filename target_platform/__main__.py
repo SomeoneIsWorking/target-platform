@@ -5,7 +5,7 @@
 
 Prints one definition per line (the toolchain file, LLVM_MINGW_ROOT, the library prefix), ready to pass to a
 CMake configure. A missing toolchain or library prefix is downloaded (checksummed) and built first; a later
-call with the same pins only prints. The root defaults to TARGET_PLATFORM_DEPENDENCY_ROOT, else
+call with the same pins only prints. The build's own output goes to stderr. The root defaults to TARGET_PLATFORM_DEPENDENCY_ROOT, else
 <cache>/target-platform/deps.
 
 audit-windows prints each executable's imported DLLs, one per line, and refuses (exit 2) one that imports a
@@ -17,10 +17,25 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 from target_platform import provision, windows_imports
+
+
+@contextmanager
+def build_output_on_stderr() -> Iterator[None]:
+    """Child processes included, so a caller that captures stdout reads the definitions alone."""
+    sys.stdout.flush()
+    stdout = os.dup(1)
+    os.dup2(2, 1)
+    try:
+        yield
+    finally:
+        sys.stdout.flush()
+        os.dup2(stdout, 1)
+        os.close(stdout)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -44,7 +59,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             for executable in args.executables:
                 print("\n".join(f"{executable.name}: {name}" for name in windows_imports.audit(executable, toolchain)))
             return 0
-        result = provision.provision(args.platform, root.resolve(), os.environ, args.library)
+        with build_output_on_stderr():
+            result = provision.provision(args.platform, root.resolve(), os.environ, args.library)
     except (provision.ToolError, windows_imports.ForeignImport) as error:
         print(f"[target-platform] REFUSED: {error}", file=sys.stderr)
         return 2
