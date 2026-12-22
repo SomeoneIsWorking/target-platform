@@ -40,7 +40,7 @@ project that builds a source without a CMake build; it gets the source as `SOURC
 
 ## UTF-8 file names on Windows
 
-A Windows program without this setting fails for a user whose folder is `C:\Users\René`. Each product calls, after
+A Windows program without this setting fails for a user whose folder is `C:\Users\Łukasz`. Each product calls, after
 `enable_language(RC)`:
 
 ```cmake
@@ -53,7 +53,8 @@ is. A program with a manifest of its own keeps that one, which then has to set `
 the setting from 10 1903 on.
 
 `checks/windows_utf8_manifest` shows it: configured with the definitions `provision windows` prints and run under Wine
-with `USER=René` and a new `WINEPREFIX`, `utf8.exe` and `own.exe` exit 0 and `bare.exe` does not.
+from a folder named `Łukasz` with `USER=Łukasz` and a new `WINEPREFIX`, `utf8.exe` and `own.exe` exit 0 and
+`bare.exe` does not. A name such as René can pass without the manifest: é is in the Western code page.
 
 Built with AI assistance (Claude and other LLMs).
 

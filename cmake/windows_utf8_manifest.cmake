@@ -1,5 +1,5 @@
 # target_platform_utf8_manifest(<target>): file names in the Windows program are UTF-8, as SDL and lucent pass them.
-# Without it a program cannot open C:\Users\René. Windows reads the setting from 10 1903 on.
+# Without it a program cannot open C:\Users\Łukasz. Windows reads the setting from 10 1903 on.
 # It is language neutral: a linker drops it when the program has a manifest of its own, which then has to set
 # activeCodePage itself.
 include_guard(GLOBAL)
