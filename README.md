@@ -49,7 +49,7 @@ target_platform_utf8_manifest(<target>)
 
 The Windows toolchain file defines it; it does nothing on another platform, but a build without that toolchain file has
 to include `cmake/windows_utf8_manifest.cmake` first, or keep the call under `if(WIN32)`. An icon's `.rc` stays as it
-is. A program with a manifest of its own keeps that one, which then has to set `activeCodePage` itself. Windows reads
+is. With MSVC or clang-cl, CMake merges the manifest into the one it makes (not yet tried). A program with a manifest of its own keeps that one, which then has to set `activeCodePage` itself. Windows reads
 the setting from 10 1903 on.
 
 `checks/windows_utf8_manifest` shows it: configured with the definitions `provision windows` prints and run under Wine

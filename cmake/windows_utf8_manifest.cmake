@@ -4,15 +4,20 @@
 # activeCodePage itself.
 include_guard(GLOBAL)
 
-set_property(GLOBAL PROPERTY TARGET_PLATFORM_UTF8_MANIFEST_RESOURCE "${CMAKE_CURRENT_LIST_DIR}/windows_utf8_manifest.rc")
+set_property(GLOBAL PROPERTY TARGET_PLATFORM_UTF8_MANIFEST_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}")
 
 function(target_platform_utf8_manifest target)
   if(NOT WIN32)
     return()
   endif()
+  get_property(directory GLOBAL PROPERTY TARGET_PLATFORM_UTF8_MANIFEST_DIRECTORY)
+  if(MSVC)
+    # CMake merges it into the manifest it makes for the program.
+    target_sources(${target} PRIVATE "${directory}/windows_utf8.manifest")
+    return()
+  endif()
   if(NOT CMAKE_RC_COMPILER_LOADED)
     message(FATAL_ERROR "target_platform_utf8_manifest(${target}): call enable_language(RC) first")
   endif()
-  get_property(resource GLOBAL PROPERTY TARGET_PLATFORM_UTF8_MANIFEST_RESOURCE)
-  target_sources(${target} PRIVATE "${resource}")
+  target_sources(${target} PRIVATE "${directory}/windows_utf8_manifest.rc")
 endfunction()
