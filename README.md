@@ -15,7 +15,7 @@ the XScreenSaver extension: SDL inhibits the screensaver over D-Bus first.
 | `target_platform/sysroot.py`, `sysroot.json` | the Ubuntu sysroot: its pinned packages (`python -m target_platform.sysroot resolve` rewrites them), unpacking, libc++ |
 | `target_platform/windows_imports.py` | `audit(executable, toolchain)`: the DLLs a Windows executable imports, refused unless Windows ships them all (`SYSTEM_DLLS`, the Universal CRT) |
 | `target_platform/libraries.json` | the library pins: url, sha256, platforms, CMake options, licence files |
-| `cmake/recipes/<name>/` | a CMake project that builds a source with none of its own (OpenSSL) |
+| `cmake/recipes/<name>/` | a CMake project that builds a source with none of its own (OpenSSL, bzip2, and FFmpeg as LGPL static libraries with only the ASF demuxer and the Windows Media Audio decoders) |
 | `cmake/toolchains/llvm-mingw-x86_64.cmake` | the Windows toolchain file |
 | `cmake/toolchains/linux-x86_64.cmake` | the `linux-release` toolchain file |
 

@@ -78,6 +78,31 @@
       "recipe": "openssl",
       "licenses": ["LICENSE.txt"],
       "options": {"windows": ["-DOPENSSL_TARGET=mingw64"]}
+    },
+    {
+      "name": "bzip2",
+      "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz",
+      "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269",
+      "platforms": ["windows"],
+      "on_request": true,
+      "recipe": "bzip2",
+      "licenses": ["LICENSE"],
+      "options": {}
+    },
+    {
+      "name": "ffmpeg",
+      "url": "https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.1.tar.gz",
+      "sha256": "f117507dc501f2a6c11f9241d8d0c3213846cfad91764361af37befd6b6c523d",
+      "platforms": ["windows"],
+      "on_request": true,
+      "recipe": "ffmpeg",
+      "licenses": ["COPYING.LGPLv2.1", "LICENSE.md"],
+      "options": {
+        "windows": [
+          "-DFFMPEG_TARGET=mingw32",
+          "-DFFMPEG_FEATURES=--disable-avdevice;--disable-avfilter;--disable-swscale;--enable-demuxer=asf;--enable-decoder=wmav1,wmav2,wmapro,wmavoice;--enable-protocol=file"
+        ]
+      }
     }
   ]
 }
