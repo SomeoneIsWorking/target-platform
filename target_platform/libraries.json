@@ -60,7 +60,7 @@
       "name": "xz",
       "url": "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz",
       "sha256": "7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789",
-      "platforms": ["windows"],
+      "platforms": ["windows", "macos"],
       "on_request": true,
       "licenses": ["COPYING", "COPYING.0BSD"],
       "options": {
@@ -101,6 +101,26 @@
         "all": [
           "-DFFMPEG_FEATURES=--disable-avdevice;--disable-avfilter;--enable-demuxer=mpegps,asf;--enable-decoder=mpeg1video,adpcm_adx,wmav1,wmav2,wmapro,wmavoice;--enable-parser=mpegvideo;--enable-protocol=file"
         ]
+      }
+    },
+    {
+      "name": "vulkan-headers",
+      "url": "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz",
+      "sha256": "e5c30210ffe513138552c12f5e3cc98224c9982df6ed93a4b7c76e7a8524ac1e",
+      "platforms": ["macos"],
+      "on_request": true,
+      "licenses": ["LICENSE.md", "LICENSES/Apache-2.0.txt", "LICENSES/MIT.txt"],
+      "options": {}
+    },
+    {
+      "name": "vulkan-loader",
+      "url": "https://github.com/KhronosGroup/Vulkan-Loader/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz",
+      "sha256": "9cee8f35624609197e5d9893867bd49b6be2c527099925bf782c916883abaff3",
+      "platforms": ["macos"],
+      "on_request": true,
+      "licenses": ["LICENSE.txt"],
+      "options": {
+        "all": ["-DBUILD_TESTS=OFF", "-DSYSCONFDIR=/etc"]
       }
     }
   ]

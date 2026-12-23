@@ -33,11 +33,16 @@ keyed by the toolchain, the builder and the selected libraries' pins and recipes
 inputs reuses it and a new pin rebuilds only the prefixes that hold it. Python callers import `target_platform.provision` and pass their own root
 (`provision(platform, root, environment, names)`).
 
-A new library is an entry in `libraries.json`: a release tarball pinned by sha256, static on Windows and macOS.
+A new library is an entry in `libraries.json`: a release tarball pinned by sha256, static on Windows and macOS. The
+Vulkan loader (`vulkan-loader`, asked for with `vulkan-headers`) is a dylib, since programs open it by name.
 `licenses` lists the files of its source that go to the prefix's `share/licenses/<name>/`, for a library that installs
 none itself. An `on_request` library is built only when `--library` names it. `recipe` names the `cmake/recipes`
 project that builds a source without a CMake build; it gets the source as `SOURCE_DIRECTORY`, and
 `cmake/recipes/target_compiler.cmake` gives it the build's compiler as one command.
+
+`.github/workflows/macos.yml`, started by hand, builds every macOS library on a hosted Mac and refuses one that needs a
+newer macOS or holds a path of the build machine. `checks/macos_libraries` then finds a device through the loader and
+MoltenVK, and packs and unpacks with liblzma.
 
 ## Windows compilers
 
