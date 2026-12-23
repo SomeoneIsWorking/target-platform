@@ -1,0 +1,37 @@
+name: macOS libraries
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  libraries:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Build every macOS library
+        run: |
+          command -v ninja || brew install ninja
+          names=$(python3 -c 'import json; print(*("--library " + e["name"] for e in json.load(open("target_platform/libraries.json"))["libraries"] if "macos" in e["platforms"]))')
+          uv run --frozen python -m target_platform provision macos --root "$PWD/build/deps" $names > definitions
+          cat definitions
+      - name: Oldest macOS and build machine paths
+        run: |
+          prefix=$(sed -n 's/^-DCMAKE_PREFIX_PATH=//p' definitions)
+          oldest=$(sed -n 's/^-DCMAKE_OSX_DEPLOYMENT_TARGET=//p' definitions)
+          bad=0
+          for library in "$prefix"/lib/*.a "$prefix"/lib/*.dylib; do
+            newer=$(otool -l "$library" | awk '$1 == "minos" {print $2}' | sort -u | grep -v -x "$oldest" || true)
+            paths=$(strings -a "$library" | grep -c -e "$HOME" -e "$PWD" || true)
+            echo "$(basename "$library"): other systems [${newer}], build paths $paths"
+            if [ -n "$newer" ] || [ "$paths" != 0 ]; then bad=1; fi
+          done
+          exit $bad
+      - name: Use them
+        run: |
+          moltenvk=$(uv run --frozen python -c 'from pathlib import Path; from target_platform import provision; print(provision.moltenvk(Path("build/deps").resolve()))')
+          args=(); while IFS= read -r line; do args+=("$line"); done < definitions
+          cmake -S checks/macos_libraries -B build/check -G Ninja "${args[@]}" "-DMOLTENVK=$moltenvk"
+          cmake --build build/check
+          ctest --test-dir build/check --output-on-failure --verbose
