@@ -19,6 +19,8 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -128,9 +130,22 @@ def _unpack(package: bytes, root: Path) -> None:
                 raise libraries.Refused(f"{path} is neither a file nor a symbolic link")
 
 
+def _download(address: str) -> bytes:
+    """The archive answers 503 when it is asked for much at once."""
+    for wait in (2, 5, 15, 30):
+        try:
+            with urllib.request.urlopen(address) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            if error.code != 503:
+                raise
+            time.sleep(wait)
+    with urllib.request.urlopen(address) as response:
+        return response.read()
+
+
 def _fetch(package: dict[str, str]) -> bytes:
-    with urllib.request.urlopen(SNAPSHOT + package["path"]) as response:
-        data = response.read()
+    data = _download(SNAPSHOT + package["path"])
     if (actual := hashlib.sha256(data).hexdigest()) != package["sha256"]:
         raise libraries.Refused(f"{package['path']}: sha256 {actual}, pinned {package['sha256']}")
     return data
@@ -159,8 +174,9 @@ def build(root: Path, work: Path, toolchain_arguments: Sequence[str], llvm_url: 
     source = _libcxx_sources(libraries.fetch(llvm_url, llvm_sha256, work / "downloads"), work / "llvm")
     libraries.run(["cmake", "-S", source / "runtimes", "-B", work / "libcxx", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
                    *toolchain_arguments, f"-DLLVM_ENABLE_RUNTIMES={LIBCXX_TARGETS}", f"-DCMAKE_INSTALL_PREFIX={root / 'usr'}",
-                   # The libc++ being built is not there to link CMake's own checks yet.
-                   "-DCMAKE_CXX_FLAGS=", "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
+                   # The libc++ being built is not there to link CMake's own checks yet. Its messages name their source
+                   # files, which must not tell the builder's folders to whoever gets a package.
+                   f"-DCMAKE_CXX_FLAGS=-ffile-prefix-map={source}=llvm-project", "-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY",
                    "-DCMAKE_POSITION_INDEPENDENT_CODE=ON", "-DLLVM_INCLUDE_TESTS=OFF",
                    "-DLIBCXX_ENABLE_SHARED=OFF", "-DLIBCXXABI_ENABLE_SHARED=OFF", "-DLIBCXXABI_USE_LLVM_UNWINDER=OFF",
                    "-DLIBCXX_ENABLE_STATIC_ABI_LIBRARY=ON", "-DLIBCXX_INCLUDE_TESTS=OFF", "-DLIBCXX_INCLUDE_BENCHMARKS=OFF",
