@@ -1,9 +1,10 @@
-"""The import audit of a Windows executable: every DLL it imports must be part of Windows itself."""
+"""The import audit of a Windows executable: every DLL it imports must be part of Windows or of its own package."""
 
 from __future__ import annotations
 
 import re
 import subprocess
+from collections.abc import Collection
 from pathlib import Path
 
 from target_platform.provision import ToolError
@@ -19,11 +20,12 @@ DLL_NAME = re.compile(r"^\s*DLL Name: (\S+)\s*$", re.MULTILINE)
 
 
 class ForeignImport(Exception):
-    """The executable imports a DLL Windows does not ship."""
+    """The executable imports a DLL neither Windows nor its package ships."""
 
 
-def audit(executable: Path, toolchain: Path) -> list[str]:
-    """The DLLs `executable` imports, read with the llvm-mingw root `toolchain`'s objdump; all must be Windows'."""
+def audit(executable: Path, toolchain: Path, packaged: Collection[str] = ()) -> list[str]:
+    """The DLLs `executable` imports, read with the llvm-mingw root `toolchain`'s objdump; all must be Windows' or
+    named in `packaged`, the DLLs that ship beside it."""
     objdump = toolchain / "bin" / "llvm-objdump"
     completed = subprocess.run([str(objdump), "-p", str(executable)], text=True, capture_output=True, check=False)
     if completed.returncode != 0:
@@ -31,7 +33,8 @@ def audit(executable: Path, toolchain: Path) -> list[str]:
     imports = sorted({name.lower() for name in DLL_NAME.findall(completed.stdout)})
     if not imports:
         raise ToolError(f"llvm-objdump listed no imports in {executable}")
-    foreign = [name for name in imports if name not in SYSTEM_DLLS and not UNIVERSAL_CRT.match(name)]
+    known = SYSTEM_DLLS | {name.lower() for name in packaged}
+    foreign = [name for name in imports if name not in known and not UNIVERSAL_CRT.match(name)]
     if foreign:
-        raise ForeignImport(f"{executable.name} imports DLLs Windows does not ship: {', '.join(foreign)}")
+        raise ForeignImport(f"{executable.name} imports DLLs neither Windows nor the package ships: {', '.join(foreign)}")
     return imports
