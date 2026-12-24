@@ -18,7 +18,9 @@ set(CMAKE_AR "${LLVM_MINGW_ROOT}/bin/llvm-ar" CACHE FILEPATH "")
 set(CMAKE_RANLIB "${LLVM_MINGW_ROOT}/bin/llvm-ranlib" CACHE FILEPATH "")
 
 # The compiler's own defaults are its Windows runtimes. libc++ is static, so a package needs no newer libstdc++.
-set(CMAKE_CXX_FLAGS_INIT "-stdlib=libc++")
+# A message of a package that names a header of the sysroot must not tell the builder's folders.
+set(CMAKE_C_FLAGS_INIT "-ffile-prefix-map=${LINUX_SYSROOT}=sysroot")
+set(CMAKE_CXX_FLAGS_INIT "-stdlib=libc++ ${CMAKE_C_FLAGS_INIT}")
 foreach(_target_platform_kind EXE SHARED MODULE)
   set(CMAKE_${_target_platform_kind}_LINKER_FLAGS_INIT
       "-fuse-ld=lld --rtlib=libgcc --unwindlib=libgcc -static-libstdc++")
