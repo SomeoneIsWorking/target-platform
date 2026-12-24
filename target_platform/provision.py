@@ -18,9 +18,8 @@ import tempfile
 import urllib.request
 import zipfile
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-
 from dataclasses import dataclass
+from pathlib import Path
 
 from target_platform import libraries as target_libraries
 from target_platform import sysroot
@@ -51,7 +50,7 @@ ANDROID_ABI = "arm64-v8a"
 # SDL_GPU draws through Vulkan, which Android has from 7.0 (API 24).
 ANDROID_API = 24
 ANDROID_PORT_REPOSITORY = "https://github.com/SomeoneIsWorking/android-port.git"
-ANDROID_PORT_REVISION = "826a2d28367c75100d4125579f49ad169266a188"
+ANDROID_PORT_REVISION = "a4ed10a33daf9979f26cdbfa9f44ba781d7e46b7"
 PLATFORMS = ("linux", "linux-release", "windows", "macos", "android")
 
 
@@ -131,6 +130,10 @@ def architecture(platform: str) -> str:
     return "x86_64"
 
 
+# Functions and lines, which resolve a crash's stack; CMake's own default is full debug information, several times larger.
+LINE_TABLES = [f"-DCMAKE_{language}_FLAGS_RELWITHDEBINFO=-O2 -g1 -DNDEBUG" for language in ("C", "CXX")]
+
+
 def android_ndk(environment: Mapping[str, str]) -> Path:
     """The pinned NDK inside the SDK ANDROID_HOME (or ANDROID_SDK_ROOT) names."""
     for variable in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
@@ -178,14 +181,14 @@ def _made(directory: Path) -> Path:
 
 
 def android_prefix(root: Path, environment: Mapping[str, str], ndk: Path) -> Path:
-    """The android-port native prefix for the pinned revision, NDK, API and ABI, built by android-port when missing."""
-    prefix = (root / "android" / f"port-{ANDROID_PORT_REVISION[:12]}" / f"ndk-{ANDROID_NDK_VERSION}"
-              / f"android-{ANDROID_API}" / ANDROID_ABI)
+    """The prefix android-port shares between all projects for its pinned inputs, NDK, API and ABI, built when missing."""
     checkout = android_port_checkout(root, environment)
-    subprocess.run(["uv", "run", "--directory", str(checkout), "--frozen", "python", "tools/android_port.py",
-                    "build-native-deps", "--ndk", str(ndk), "--abi", ANDROID_ABI, "--api", str(ANDROID_API),
-                    "--prefix", str(prefix)], check=True)
-    return prefix
+    completed = subprocess.run(
+        ["uv", "run", "--directory", str(checkout), "--frozen", "python", "tools/android_port.py", "build-native-deps",
+         "--ndk", str(ndk), "--abi", ANDROID_ABI, "--api", str(ANDROID_API)],
+        check=True, stdout=subprocess.PIPE, text=True)
+    # Its last line is "Android dependency prefix: <path>".
+    return Path(completed.stdout.splitlines()[-1].split(": ", 1)[1])
 
 
 def linux_sysroot(root: Path, toolchain: Path) -> Path:
@@ -252,7 +255,7 @@ def provision(platform: str, root: Path, environment: Mapping[str, str],
     stamp = prefix / PINNED_PREFIX_STAMP
     if not stamp.is_file():
         stamp.write_bytes(target_libraries.PINS.read_bytes())
-    definitions = [*library_arguments, f"-DCMAKE_PREFIX_PATH={prefix}"]
+    definitions = [*library_arguments, *LINE_TABLES, f"-DCMAKE_PREFIX_PATH={prefix}"]
     if platform in ("windows", "linux-release"):
         definitions += [f"-DCMAKE_FIND_ROOT_PATH={prefix}"]
         if (prefix / "lib" / "libzs.a").is_file():
@@ -264,7 +267,8 @@ def provision(platform: str, root: Path, environment: Mapping[str, str],
 def _provision_android(root: Path, environment: Mapping[str, str]) -> Provisioned:
     ndk = android_ndk(environment)
     prefix = android_prefix(root, environment, ndk)
-    return Provisioned([f"-DCMAKE_TOOLCHAIN_FILE={ndk / 'build' / 'cmake' / 'android.toolchain.cmake'}",
+    toolchain = android_port_checkout(root, environment) / "cmake" / "android.toolchain.cmake"
+    return Provisioned([f"-DCMAKE_TOOLCHAIN_FILE={toolchain}", f"-DANDROID_PORT_NDK={ndk}",
             f"-DANDROID_ABI={ANDROID_ABI}", f"-DANDROID_PLATFORM=android-{ANDROID_API}", "-DANDROID_STL=c++_shared",
             f"-DCMAKE_PREFIX_PATH={prefix}", f"-DCMAKE_FIND_ROOT_PATH={prefix}",
             # SDL_image's installed Findwebp leaves libwebp's sharpyuv to this hook.

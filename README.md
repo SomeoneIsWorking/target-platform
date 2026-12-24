@@ -5,7 +5,8 @@ Linux for the host's own architecture with the host's compiler, Linux x86-64 rel
 (`linux-release`) with llvm-mingw's Clang, an Ubuntu 22.04 sysroot unpacked from its packages without root and a static
 libc++, Windows x86-64 with
 [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (Clang, libc++, UCRT, static), macOS for the Mac's own
-architecture, Android arm64-v8a with the pinned NDK and `android-port`'s native prefix (pinned revision, named in the prefix's path). SDL's Linux build leaves out
+architecture, Android arm64-v8a with the pinned NDK, `android-port`'s toolchain file and the native prefix it shares
+between all projects (`~/.local/share/android-port-deps`, or `$ANDROID_PORT_DEPS_DIR`). SDL's Linux build leaves out
 the XScreenSaver extension: SDL inhibits the screensaver over D-Bus first.
 
 | file | owns |
@@ -27,7 +28,8 @@ uv run --project <this checkout> --frozen python -m target_platform provision wi
 ```
 
 prints one CMake definition per line (`CMAKE_TOOLCHAIN_FILE`, `LLVM_MINGW_ROOT`, `CMAKE_PREFIX_PATH`,
-`CMAKE_FIND_ROOT_PATH`, ...). Missing pieces are downloaded, checksummed and built first. A prefix lives under
+`CMAKE_FIND_ROOT_PATH`, ...). A RelWithDebInfo build with them keeps functions and lines as debug
+information; a caller that wants all of it sets `CMAKE_<LANG>_FLAGS_RELWITHDEBINFO` itself afterwards. Missing pieces are downloaded, checksummed and built first. A prefix lives under
 the dependency root (`--root`, else `TARGET_PLATFORM_DEPENDENCY_ROOT`, else `~/.cache/target-platform/deps`),
 keyed by the toolchain, the builder and the selected libraries' pins and recipes, so every build tree with the same
 inputs reuses it and a new pin rebuilds only the prefixes that hold it. Python callers import `target_platform.provision` and pass their own root
