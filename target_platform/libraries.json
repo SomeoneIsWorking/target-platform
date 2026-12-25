@@ -11,8 +11,8 @@
     },
     {
       "name": "SDL3",
-      "url": "https://github.com/SomeoneIsWorking/SDL/archive/1ee600d2df968b61c26dde6053d0b3868f027739.tar.gz",
-      "sha256": "88eb8a3e49d44a90acd4f164343165b3ff2b190d1970704d395afe847628d515",
+      "url": "https://github.com/SomeoneIsWorking/SDL/archive/5c0b02b386fe2a71d8d819c38d71f813a1d71f06.tar.gz",
+      "sha256": "53cc5ed1e4cc47091f8103f05e1816c396a588d5b55c8faf5d701575c1b1b172",
       "platforms": ["linux", "windows", "macos"],
       "options": {
         "all": ["-DSDL_TESTS=OFF", "-DSDL_EXAMPLES=OFF"],
